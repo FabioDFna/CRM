@@ -13,6 +13,8 @@
     <header class="bg-white border-b border-slate-200">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-6">
             <a href="{% url 'dashboard' %}" class="font-semibold text-slate-900">CRM</a>
+            {% if user.is_authenticated %}
+            {% if crm_is_admin %}
             <nav class="flex flex-wrap items-center gap-4 text-sm">
                 <a href="{% url 'elenco_contatti' %}" class="text-slate-600 hover:text-slate-900">Contatti</a>
                 <a href="{% url 'elenco_clienti' %}" class="text-slate-600 hover:text-slate-900">Clienti</a>
@@ -22,7 +24,7 @@
                 <a href="{% url 'elenco_dipendenti' %}" class="text-slate-600 hover:text-slate-900">Dipendenti</a>
             </nav>
             {# details apre e chiude il menu. Le quattro voci sono le stesse dell'admin. #}
-            <details class="relative ml-auto">
+            <details class="relative">
                 <summary class="impostazioni cursor-pointer" aria-label="Impostazioni">
                     <svg class="w-5 h-5 fill-slate-700" viewBox="0 0 24 24" aria-hidden="true">
                         <path
@@ -41,6 +43,26 @@
                         attività</a>
                 </div>
             </details>
+            {% elif crm_is_employee %}
+            <nav class="flex items-center gap-4 text-sm">
+                <a href="{% url 'elenco_attivita' %}" class="text-slate-600 hover:text-slate-900">Le mie attività</a>
+            </nav>
+            {% endif %}
+            <div class="ml-auto flex items-center gap-3 text-sm">
+                <span class="hidden text-slate-500 sm:inline">{{ user.get_username }}</span>
+                {# Logout è un POST: così una visita accidentale non chiude la sessione. #}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="rounded-lg border border-slate-200 px-3 py-2 text-slate-700 hover:bg-slate-50">
+                        Esci
+                    </button>
+                </form>
+            </div>
+            {% else %}
+            <a href="{% url 'login' %}" class="ml-auto rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+                Accedi
+            </a>
+            {% endif %}
         </div>
     </header>
     <style>

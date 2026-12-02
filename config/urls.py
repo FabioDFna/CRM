@@ -16,20 +16,33 @@ Including another URLconf
 """
 
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.conf.urls import include
 from contatti import views as viste_contatti
+from contatti.permissions import crm_admin_required, crm_user_required
 
 urlpatterns = [
     # La radice del sito è la dashboard, non l'elenco contatti.
-    path("", viste_contatti.dashboard, name="dashboard"),
+    path("", crm_user_required(viste_contatti.dashboard), name="dashboard"),
     path("contatti/", include("contatti.urls")),
     path("admin/", admin.site.urls),
+    # Django fornisce già le viste sicure per accedere e uscire.
+    path(
+        "accounts/login/",
+        auth_views.LoginView.as_view(template_name="registration/login.html"),
+        name="login",
+    ),
+    path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
     # API interne usate dalla dashboard.
-    path("api/dashboard/", viste_contatti.api_dashboard, name="api_dashboard"),
+    path(
+        "api/dashboard/",
+        crm_admin_required(viste_contatti.api_dashboard),
+        name="api_dashboard",
+    ),
     path(
         "api/finanza/notizie/",
-        viste_contatti.api_notizie_finanziarie,
+        crm_admin_required(viste_contatti.api_notizie_finanziarie),
         name="api_notizie_finanziarie",
     ),
 ]

@@ -63,6 +63,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "contatti.context_processors.crm_role_context",
             ],
         },
     },
@@ -118,15 +119,16 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# Dopo l'accesso, Django riporta alla dashboard. Se l'utente non è autenticato,
+# login_required usa LOGIN_URL per mandarlo alla pagina di accesso.
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "login"
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+# In sviluppo le email, inclusa la password iniziale del dipendente, appaiono
+# nel terminale del server invece di essere inviate tramite un servizio SMTP.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # La chiave viene letta dall'ambiente e non salvata nel codice del progetto.
 FINNHUB_API_KEY = os.environ.get("FINNHUB_API_KEY", "")

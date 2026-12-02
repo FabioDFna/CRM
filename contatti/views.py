@@ -21,8 +21,10 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
+from .permissions import is_crm_admin, is_crm_employee
 
 # get_object_or_404 cerca il contatto. Se non esiste, o è eliminato, risponde 404.
 
@@ -224,12 +226,63 @@ def aggiorna_stato_offerta(request, cliente_id, offerta_id):
 
 # Pagina iniziale. I riquadri con i numeri si aggiungono dopo.
 def dashboard(request):
+    # I dipendenti non vedono i conteggi generali: vengono portati alle proprie attività.
+    if not is_crm_admin(request.user):
+        return redirect("elenco_attivita")
     return render(request, "contatti/dashboard.html")
 
 
 # Pagina provvisoria per una voce di menu che non ha ancora l'elenco.
 def sezione(request, titolo):
     return render(request, "contatti/sezione.html", {"titolo": titolo})
+
+
+def elenco_attivita(request):
+    # L'amministratore vede tutte le attività; il dipendente solo quelle assegnate a sé.
+    if is_crm_admin(request.user):
+        attivita = Attivita.objects.filter(eliminato=False)
+    elif is_crm_employee(request.user):
+        attivita = Attivita.objects.filter(
+            dipendente__utente=request.user,
+            dipendente__eliminato=False,
+            eliminato=False,
+        )
+    else:
+        raise PermissionDenied
+
+    attivita = attivita.select_related(
+        "stato", "progetto", "progetto__cliente", "dipendente"
+    ).order_by("stato__nome", "titolo")
+    return render(
+        request,
+        "contatti/elenco_attivita.html",
+        {
+            "attivita": attivita,
+            "stati_attivita": StatoAttivita.objects.order_by("nome"),
+        },
+    )
+
+
+@require_POST
+def aggiorna_stato_attivita(request, attivita_id):
+    # Restringe anche la ricerca al dipendente: conoscere un ID non dà accesso ai task altrui.
+    attivita = Attivita.objects.filter(eliminato=False)
+    if is_crm_admin(request.user):
+        pass
+    elif is_crm_employee(request.user):
+        attivita = attivita.filter(
+            dipendente__utente=request.user,
+            dipendente__eliminato=False,
+        )
+    else:
+        raise PermissionDenied
+
+    voce = get_object_or_404(attivita, pk=attivita_id)
+    stato = get_object_or_404(StatoAttivita, pk=request.POST.get("stato_id"))
+    voce.stato = stato
+    voce.modificato_da = request.user
+    voce.save()
+    return redirect("elenco_attivita")
 
     # Ruoli e stati hanno solo il nome: una vista basta per le quattro pagine.
 
@@ -352,3 +405,20 @@ def api_notizie_finanziarie(request):
         )
 
     return JsonResponse({"notizie": notizie})
+
+
+def elenco_progetti(request):
+    # filter genera la query per leggere solo i progetti non eliminati.
+    # select_related recupera cliente e stato insieme, evitando query ripetute.
+    progetti = (
+        Progetto.objects.filter(eliminato=False)
+        .select_related("cliente", "stato")
+        .order_by("titolo")
+    )
+
+    # Passiamo la lista al template, che costruirà la tabella HTML.
+    return render(
+        request,
+        "contatti/elenco_progetti.html",
+        {"progetti": progetti},
+    )

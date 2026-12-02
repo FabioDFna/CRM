@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.contrib.auth.models import Group
 
 #importazione dei modelli
 
@@ -17,6 +18,7 @@ from django.middleware.csrf import get_token
 from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
+from .permissions import EMPLOYEE_GROUP_NAME
 
 
 #classe per le impostazioni. has_module_permission decide se il modello compare nell’indice. Restituendo False sparisce dal riquadro Contatti e anche dalla barra a sinistra.
@@ -82,9 +84,10 @@ class DipendenteAdmin(TracciamentoAdmin):
                     username=obj.email,
                     email=obj.email,
                     password=password,
-                    is_staff=True,
-
                 )
+                # L'account appena creato può entrare nel CRM ma non nel Django admin.
+                gruppo = Group.objects.get(name=EMPLOYEE_GROUP_NAME)
+                obj.utente.groups.add(gruppo)
                 super().save_model(request, obj, form, change)
         else:
             super().save_model(request, obj, form, change)

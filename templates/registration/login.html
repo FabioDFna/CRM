@@ -1,0 +1,64 @@
+{% extends "contatti/base.html" %}
+
+{% block title %}Accesso | CRM{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md">
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <p class="text-xs font-semibold uppercase tracking-wider text-blue-700">Area riservata</p>
+        <h1 class="mt-2 text-2xl font-semibold text-slate-900">Accedi al CRM</h1>
+        <p class="mt-2 text-sm text-slate-500">
+            Inserisci il nome utente e la password del tuo account.
+        </p>
+
+        {% if form.errors %}
+        <p class="mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+            Nome utente o password non corretti. Riprova.
+        </p>
+        {% endif %}
+
+        <form method="post" class="mt-6 space-y-5">
+            {% csrf_token %}
+            {# Django conserva qui la destinazione richiesta prima del login. #}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <div>
+                <label for="id_username" class="mb-1.5 block text-sm font-medium text-slate-700">
+                    Nome utente
+                </label>
+                <input
+                    id="id_username"
+                    name="username"
+                    type="text"
+                    value="{{ form.username.value|default_if_none:'' }}"
+                    autocomplete="username"
+                    required
+                    autofocus
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                >
+            </div>
+
+            <div>
+                <label for="id_password" class="mb-1.5 block text-sm font-medium text-slate-700">
+                    Password
+                </label>
+                <input
+                    id="id_password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                >
+            </div>
+
+            <button
+                type="submit"
+                class="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+                Accedi
+            </button>
+        </form>
+    </section>
+</div>
+{% endblock %}
