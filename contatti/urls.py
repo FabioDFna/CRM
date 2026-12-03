@@ -59,6 +59,16 @@ urlpatterns = [
         name="elenco_progetti",
     ),
     path(
+        "progetti/crea/",
+        crm_admin_required(views.crea_progetto),
+        name="crea_progetto",
+    ),
+    path(
+        "progetti/<int:progetto_id>/modifica/",
+        crm_admin_required(views.modifica_progetto),
+        name="modifica_progetto",
+    ),
+    path(
         "offerte/",
         crm_admin_required(views.sezione),
         {"titolo": "Offerte"},

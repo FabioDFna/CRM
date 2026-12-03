@@ -25,6 +25,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_POST
 from .permissions import is_crm_admin, is_crm_employee
+from django.contrib import messages
 
 # get_object_or_404 cerca il contatto. Se non esiste, o è eliminato, risponde 404.
 
@@ -416,9 +417,110 @@ def elenco_progetti(request):
         .order_by("titolo")
     )
 
+    # Le due liste serviranno per i menu a tendina della modal
+    clienti = Cliente.objects.filter(eliminato=False).order_by("cognome", "nome")
+    stati = StatoProgetto.objects.order_by("nome")
+
     # Passiamo la lista al template, che costruirà la tabella HTML.
     return render(
         request,
         "contatti/elenco_progetti.html",
-        {"progetti": progetti},
+        {
+            "progetti": progetti,
+            "clienti": clienti,
+            "stati": stati,
+        },
     )
+
+
+# @require_POST accetta solo l’invio del modulo. I controlli lato server sono importanti anche se nel browser i campi sono marcati required: una richiesta può essere costruita senza usare il modulo.
+@require_POST
+def crea_progetto(request):
+    # strip rimuove spazi accidentali prima e dopo i valori inseriti
+    titolo = request.POST.get("titolo", "").strip()
+    descrizione = request.POST.get("descrizione", "").strip()
+    cliente_id = request.POST.get("cliente_id", "").strip()
+    stato_id = request.POST.get("stato_id", "").strip()
+
+    # il browser controlla i campi required, ma il server deve ricontrollarli
+    if not titolo or not cliente_id or not stato_id:
+        messages.error(request, "Compila tutti i campi obbligatori.")
+        return redirect("elenco_progetti")
+
+    # controlla che gli ID siano numeri prima di usarli nelle query
+    if not cliente_id.isdecimal() or not stato_id.isdecimal():
+        messages.error(request, "Cliente o stato non valido.")
+        return redirect("elenco_progetti")
+
+    # Un cliente eliminato o uno stato inesistente non possono essere selezionati.
+    cliente = Cliente.objects.filter(
+        pk=int(cliente_id),
+        eliminato=False,
+    ).first()
+    stato = StatoProgetto.objects.filter(pk=int(stato_id)).first()
+
+    if cliente is None or stato is None:
+        messages.error(request, "il cliente o lo stato selezionato non esiste.")
+        return redirect("elenco_progetti")
+
+    # create inserisce una nuova riga nella tabella Progetto.
+    # Compiliamo anche i campi di tracciamento con l'utente che ha effettuato l'accesso.
+    Progetto.objects.create(
+        titolo=titolo,
+        descrizione=descrizione,
+        cliente=cliente,
+        stato=stato,
+        creato_da=request.user,
+        modificato_da=request.user,
+    )
+
+    messages.success(request, "Progetto creato.")
+    return redirect("elenco_progetti")
+
+
+@require_POST
+def modifica_progetto(request, progetto_id):
+    # si può modificare solo un progetto esistente e non eliminato
+    progetto = get_object_or_404(
+        Progetto,
+        pk=progetto_id,
+        eliminato=False,
+    )
+
+    # leggiamo i valori inviati del modulo e rimuoviamo gli spazi superflui
+    titolo = request.POST.get("titolo", "").strip()
+    descrizione = request.POST.get("descrizione", "").strip()
+    cliente_id = request.POST.get("cliente_id", "").strip()
+    stato_id = request.POST.get("stato_id", "").strip()
+
+    if not titolo or not cliente_id or not stato_id:
+        messages.error(request, "Compila tutti i campi obbligatori.")
+        return redirect("elenco_progetti")
+
+    # Controlliamo che gli ID contengano solo cifre.
+    if not cliente_id.isdecimal() or not stato_id.isdecimal():
+        messages.error(request, "Cliente o stato non valido.")
+        return redirect("elenco_progetti")
+
+    cliente = Cliente.objects.filter(
+        pk=int(cliente_id),
+        eliminato=False,
+    ).first()
+
+    # Il metodo corretto del QuerySet Django è filter().
+    stato = StatoProgetto.objects.filter(pk=int(stato_id)).first()
+
+    if cliente is None or stato is None:
+        messages.error(request, "Il cliente o lo stato selezionato non esiste.")
+        return redirect("elenco_progetti")
+
+    # L'assegnazione aggiorna davvero il cliente scelto nel modulo.
+    progetto.titolo = titolo
+    progetto.descrizione = descrizione
+    progetto.cliente = cliente
+    progetto.stato = stato
+    progetto.modificato_da = request.user
+    progetto.save()
+
+    messages.success(request, "Progetto aggiornato.")
+    return redirect("elenco_progetti")

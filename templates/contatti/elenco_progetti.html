@@ -8,14 +8,24 @@
     <p class="mt-1 text-sm text-slate-500">
         Elenco dei progetti non eliminati.
     </p>
+        <!-- showModal apre la finestra senza cambiare pagina. -->
+        <button
+            type="button"
+            onclick="document.getElementById('modal-progetto').showModal()"
+            class="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+        >
+            Nuovo progetto
+        </button>
 
     <div class="mt-4 overflow-x-auto">
+        
         <table class="w-full text-left text-sm">
             <thead>
                 <tr class="text-slate-500">
                     <th class="py-2">Titolo</th>
                     <th class="py-2">Cliente</th>
                     <th class="py-2">Stato</th>
+                    <th class="py-2 text-right">Azioni</th>
                 </tr>
             </thead>
             <tbody>
@@ -29,6 +39,28 @@
                         {{ progetto.cliente.nome }} {{ progetto.cliente.cognome }}
                     </td>
                     <td class="py-3">{{ progetto.stato.nome }}</td>
+                    <td class="py-3 text-right">
+                        <!-- I data-* trasportano i valori della riga fino alla modal. -->
+                        <button
+                            type="button"
+                            title="Modifica progetto"
+                            aria-label="Modifica {{ progetto.titolo }}"
+                            data-url="{% url 'modifica_progetto' progetto.pk %}"
+                            data-titolo="{{ progetto.titolo }}"
+                            data-descrizione="{{ progetto.descrizione }}"
+                            data-cliente="{{ progetto.cliente_id }}"
+                            data-stato="{{ progetto.stato_id }}"
+                            onclick="apriModificaProgetto(this)"
+                            class="rounded p-2 text-slate-600 hover:bg-slate-100 hover:text-blue-700"
+                        >
+                            <!-- Icona matita SVG. -->
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="m16.5 3.5 4 4M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z" />
+                            </svg>
+                        </button>
+                    </td>
                 </tr>
                 {% empty %}
                 <tr>
@@ -41,4 +73,182 @@
         </table>
     </div>
 </section>
+<dialog id="modal-progetto" class="w-full max-w-lg rounded-xl p-0 shadow-xl">
+    <form method="post" action="{% url 'crea_progetto' %}" class="space-y-4 p-6">
+        {% csrf_token %}
+
+        <div>
+            <h2 class="text-lg font-semibold">Nuovo progetto</h2>
+            <p class="mt-1 text-sm text-slate-500">
+                Inserisci i dati e scegli cliente e stato.
+            </p>
+        </div>
+
+        <div>
+            <label for="titolo-progetto" class="mb-1 block text-sm font-medium">
+                Titolo
+            </label>
+            <input
+                id="titolo-progetto"
+                name="titolo"
+                maxlength="100"
+                required
+                class="w-full rounded-lg border border-slate-300 px-3 py-2"
+            >
+        </div>
+
+        <div>
+            <label for="descrizione-progetto" class="mb-1 block text-sm font-medium">
+                Descrizione
+            </label>
+            <textarea
+                id="descrizione-progetto"
+                name="descrizione"
+                rows="3"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2"
+            ></textarea>
+        </div>
+
+        <div>
+            <label for="cliente-progetto" class="mb-1 block text-sm font-medium">
+                Cliente
+            </label>
+            <select
+                id="cliente-progetto"
+                name="cliente_id"
+                required
+                class="w-full rounded-lg border border-slate-300 px-3 py-2"
+            >
+                <option value="">Scegli un cliente</option>
+                {% for cliente in clienti %}
+                <option value="{{ cliente.pk }}">
+                    {{ cliente.cognome }} {{ cliente.nome }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="stato-progetto" class="mb-1 block text-sm font-medium">
+                Stato
+            </label>
+            <select
+                id="stato-progetto"
+                name="stato_id"
+                required
+                class="w-full rounded-lg border border-slate-300 px-3 py-2"
+            >
+                <option value="">Scegli uno stato</option>
+                {% for stato in stati %}
+                <option value="{{ stato.pk }}">{{ stato.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button
+                type="button"
+                onclick="document.getElementById('modal-progetto').close()"
+                class="rounded-lg border border-slate-300 px-4 py-2 text-sm"
+            >
+                Annulla
+            </button>
+            <button
+                type="submit"
+                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+            >
+                Salva progetto
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    // Apre la modal e la riempie con i dati della riga cliccata.
+    function apriModificaProgetto(bottone) {
+        const form = document.getElementById("form-modifica-progetto");
+
+        // L'action dice al browser quale URL riceverà il POST.
+        form.action = bottone.dataset.url;
+
+        // Copiamo i valori della riga nei campi del modulo.
+        document.getElementById("modifica-titolo").value =
+            bottone.dataset.titolo;
+        document.getElementById("modifica-descrizione").value =
+            bottone.dataset.descrizione;
+        document.getElementById("modifica-cliente").value =
+            bottone.dataset.cliente;
+        document.getElementById("modifica-stato").value =
+            bottone.dataset.stato;
+
+        document.getElementById("modal-modifica-progetto").showModal();
+    }
+</script>
+
+<dialog id="modal-modifica-progetto" class="w-full max-w-lg rounded-xl p-0 shadow-xl">
+    <form id="form-modifica-progetto" method="post" class="space-y-4 p-6">
+        {% csrf_token %}
+
+        <div>
+            <h2 class="text-lg font-semibold">Modifica progetto</h2>
+            <p class="mt-1 text-sm text-slate-500">
+                Aggiorna i dati del progetto selezionato.
+            </p>
+        </div>
+
+        <div>
+            <label for="modifica-titolo" class="mb-1 block text-sm font-medium">
+                Titolo
+            </label>
+            <input id="modifica-titolo" name="titolo" maxlength="100" required
+                class="w-full rounded-lg border border-slate-300 px-3 py-2">
+        </div>
+
+        <div>
+            <label for="modifica-descrizione" class="mb-1 block text-sm font-medium">
+                Descrizione
+            </label>
+            <textarea id="modifica-descrizione" name="descrizione" rows="3"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+        </div>
+
+        <div>
+            <label for="modifica-cliente" class="mb-1 block text-sm font-medium">
+                Cliente
+            </label>
+            <select id="modifica-cliente" name="cliente_id" required
+                class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                {% for cliente in clienti %}
+                <option value="{{ cliente.pk }}">
+                    {{ cliente.cognome }} {{ cliente.nome }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="modifica-stato" class="mb-1 block text-sm font-medium">
+                Stato
+            </label>
+            <select id="modifica-stato" name="stato_id" required
+                class="w-full rounded-lg border border-slate-300 px-3 py-2">
+                {% for stato in stati %}
+                <option value="{{ stato.pk }}">{{ stato.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button type="button"
+                onclick="document.getElementById('modal-modifica-progetto').close()"
+                class="rounded-lg border border-slate-300 px-4 py-2 text-sm">
+                Annulla
+            </button>
+            <button type="submit"
+                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+                Salva modifiche
+            </button>
+        </div>
+    </form>
+</dialog>
 {% endblock %}

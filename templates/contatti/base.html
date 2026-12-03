@@ -75,6 +75,20 @@
         }
     </style>
     <main class="max-w-6xl mx-auto px-4 py-6">
+        {% if messages %}
+        <div class="mb-4 space-y-2" aria-live="polite">
+            {% for message in messages %}
+            <p class="rounded-lg px-4 py-3 text-sm
+                {% if message.tags == 'error' %}
+                bg-red-50 text-red-700
+                {% else %}
+                bg-green-50 text-green-700
+                {% endif %}">
+                {{ message }}
+            </p>
+            {% endfor %}
+        </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 </body>
